@@ -366,7 +366,7 @@ abstract class LabeledEntryDAO extends SOY2DAO{
 	 * @order EntryLabel.display_order asc, Entry.cdate desc, Entry.id desc
 	 * @return object
 	 */
-	abstract function getPrevOpenEntryImpl($labelId, $entry, $now);
+	abstract function getPrevOpenEntryImpl(int $labelId, LabeledEntry $entry, int $now);
 
 	private function _getCountCommon(array $labelIds){
 		if(!count($labelIds)) return array(Entry::PERIOD_START, Entry::PERIOD_END);
@@ -393,40 +393,46 @@ abstract class LabeledEntryDAO extends SOY2DAO{
 	}
 
 	/**
+	 * @param array
+	 * @return array(min, max)
+	 */
+	private function _getCdateMinMax(array $arr){
+		if(!count($arr)) return array(Entry::PERIOD_START, Entry::PERIOD_END);
+
+		$cdates = array_column($arr, 'cdate');
+		return array(min($cdates), max($cdates));
+	}
+
+	/**
 	 * 月毎のエントリー数を数え上げる
 	 */
 	function getCountMonth(array $labelIds){
 		if(!count($labelIds)) return array();
-		list($min, $max) = self::_getCountCommon($labelIds);
-
-		$maxMonth = date('m',$max);
-		$maxYear = date('Y',$max);
-		$minMonth = date('m',$min);
-		$minYear = date('Y',$min);
-
-		$ret_val = array();
-
+		
+		$dao = new SOY2DAO();	//LabeledEntryDAOだと前の実行の影響を受けるため、都度DAOを呼び出す
 		try{
-			$result = $this->executeQuery(
-				'SELECT Entry.id, Entry.cdate ' .
+			$result = $dao->executeQuery(
+				'SELECT Entry.cdate ' .
 				'FROM Entry INNER JOIN EntryLabel ON (Entry.id = EntryLabel.entry_id) ' .
 				'WHERE EntryLabel.label_id in (' . implode(",",$labelIds) .') ' .
 				'AND Entry.isPublished = 1 ' .
-				'AND (Entry.openPeriodStart <= :now AND Entry.openPeriodEnd > :now)' .
-				'AND (Entry.cdate BETWEEN :begin AND :end)',
-				array(":begin" => $min, ":end" => $max, ":now" => SOYCMS_NOW)
+				'AND (Entry.openPeriodStart <= :now AND Entry.openPeriodEnd > :now)',
+				array(":now" => SOYCMS_NOW)
 			);
 		}catch(Exception $d){
 			$result = array();
 		}
+		unset($dao);
 
 		if(!count($result)) return array();
 
+		list($min, $max) = self::_getCdateMinMax($result);
+		$maxMonth = date('m', $max);
+		$maxYear = date('Y', $max);
+		$minMonth = date('m', $min);
+		$minYear = date('Y', $min);
+
 		$ret_val = array();
-		$maxMonth = date('m',$max);
-		$maxYear = date('Y',$max);
-		$minMonth = date('m',$min);
-		$minYear = date('Y',$min);
 
 		for($y = $minYear; $y <= $maxYear; $y++){
 			$span_min = ($y == $minYear) ? $minMonth : 1;
@@ -454,7 +460,22 @@ abstract class LabeledEntryDAO extends SOY2DAO{
 
 	function getMonth(array $labelIds){
 		if(!count($labelIds)) return array();
-		list($min, $max) = self::_getCountCommon($labelIds);
+
+		try{
+			$result = $this->executeQuery(
+				'SELECT max(cdate) as max, min(cdate) as min ' .
+				'FROM Entry inner join EntryLabel on(Entry.id = EntryLabel.entry_id) ' .
+				'WHERE EntryLabel.label_id in (' . implode(",",$labelIds) .') ' .
+				'AND Entry.isPublished = 1 ' .
+				'AND (Entry.openPeriodEnd > :now AND Entry.openPeriodStart <= :now)',
+				array(":now"=>SOYCMS_NOW)
+			);
+		}catch(Exception $e){
+			$result = array();
+		}
+
+		$min = (isset($result[0]['min'])) ? $result[0]['min'] : Entry::PERIOD_START;
+		$max = (isset($result[0]['max'])) ? $result[0]['max'] : Entry::PERIOD_END;
 
 		$maxMonth = date('m',$max);
 		$maxYear = date('Y',$max);
@@ -483,26 +504,28 @@ abstract class LabeledEntryDAO extends SOY2DAO{
 	 */
 	function getCountYear(array $labelIds){
 		if(!count($labelIds)) return array();
-		list($min, $max) = self::_getCountCommon($labelIds);
 
+		$dao = new SOY2DAO();	//LabeledEntryDAOだと前の実行の影響を受けるため、都度DAOを呼び出す
 		try{
-			$result = $this->executeQuery(
+			$result = $dao->executeQuery(
 				'SELECT Entry.cdate ' .
 				'FROM Entry inner join EntryLabel on(Entry.id = EntryLabel.entry_id) ' .
 				'WHERE EntryLabel.label_id in (' . implode(",",$labelIds) .') ' .
 				'AND Entry.isPublished = 1 ' .
-				'AND (Entry.openPeriodStart <= :now AND Entry.openPeriodEnd > :now)' .
-				'AND (Entry.cdate BETWEEN :begin AND :end)',
-				array(":begin" => $min, ":end" => $max, ":now" => SOYCMS_NOW
-			));
+				'AND (Entry.openPeriodStart <= :now AND Entry.openPeriodEnd > :now)',
+				array(":now" => SOYCMS_NOW)
+			);
 		}catch(Exception $e){
 			$result = array();
 		}
 
-		if(!count($result)) return array();
+		unset($dao);
 
-		$maxYear = date('Y',$max);
+		if(!count($result)) return array();
+		list($min, $max) = self::_getCdateMinMax($result);
+
 		$minYear = date('Y',$min);
+		$maxYear = date('Y',$max);
 
 		$ret_val = array();
 

@@ -13,8 +13,8 @@ class HistoryListComponent extends HTMLList{
 	}
 
 	public function populateItem($entity){
-		$contents = (preg_match('/a:[\d]/', (string)$entity->getContents())) ? unserialize($entity->getContents()) : array();
-		$contents = (isset($contents[$this->mode])) ? (string)$contents[$this->mode] : "";
+		$contents = (preg_match('/a:[\d]/', (string)$entity->getContents())) ? soy2_unserialize($entity->getContents()) : array();
+		$content = (is_array($contents) && isset($contents[$this->mode])) ? (string)$contents[$this->mode] : "";
 		
 		$this->addLink("date", array(
 			"link" => SOY2PageController::createLink("Blog.TemplateHistoryDetail.{$this->pageId}.{$entity->getId()}.{$this->mode}"),
@@ -22,8 +22,8 @@ class HistoryListComponent extends HTMLList{
 		));
 
 		$this->addLabel("contents", array(
-			"text"  => mb_strimwidth(strip_tags($contents),0,128,'...'),
-			"title" => mb_strimwidth(strip_tags($contents),0,1000,'...'),
+			"text"  => mb_strimwidth(strip_tags($content),0,128,'...'),
+			"title" => mb_strimwidth(strip_tags($content),0,1000,'...'),
 		));
 
 		$this->addForm("restoreForm");
