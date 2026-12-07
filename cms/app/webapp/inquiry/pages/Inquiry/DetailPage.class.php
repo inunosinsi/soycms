@@ -176,8 +176,7 @@ class DetailPage extends WebPage{
 		));
 
 		//返信フォーム
-		$mailAddress = self::getMailAddressByInquiry($inquiry);
-
+		$mailAddress = (string)self::getMailAddressByInquiry($inquiry);
 		DisplayPlugin::toggle("reply_mail_area", (strlen($mailAddress)));
 
 		$this->addForm("reply_form");

@@ -66,9 +66,10 @@ class InquiryLogic extends SOY2LogicBase{
     	}
 
     	if($useMailBody){
-    		$label = "問い合わせ番号";
+    		$confirmMail = $this->form->getConfigObject()->getConfirmMail();
+    		$label = $confirmMail["trackingnumberLabel"];
     		$body[] = $label.str_repeat(" ", max(0, $maxLabelWidth - mb_strwidth($label))) . ": ".$inquiry->getTrackingNumber();
-    		$label = "問い合わせ日時";
+    		$label = $confirmMail["inquiryDateLabel"];
     		$body[] = $label.str_repeat(" ", max(0, $maxLabelWidth - mb_strwidth($label))) . ": ".date("Y-m-d H:i:s",$inquiry->getCreateDate());
     	}
 
@@ -392,13 +393,14 @@ class InquiryLogic extends SOY2LogicBase{
     function getTrackingNumber(SOYInquiry_Inquiry $inquiry){
     	for($i = 0;;$i++){
 	    	$seed = $inquiry->getId().$inquiry->getCreateDate().$i;
-   	 		$hash = base_convert(md5($seed),16,10);
+	    	$dec = hexdec(substr(md5($seed), 0, 10));
+	    	$hash = (string)(100000000000 + ($dec % 900000000000));
     		if($inquiry->getId() < 100000){
     			$trackingnum = substr($hash,2,4)."-".substr($hash,6,4);
     		}else{
     			$trackingnum = substr($hash,2,4)."-".substr($hash,6,4)."-".substr($hash,10,4);
     		}
-   				$trackingnum = $inquiry->getFormId()."-".$trackingnum;
+   			$trackingnum = $inquiry->getFormId()."-".$trackingnum;
     		try{
 	    		$inq = $this->getDAO()->getByTrackingNumber($trackingnum);
     		}catch(Exception $e){

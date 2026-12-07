@@ -462,6 +462,14 @@ class ConfigPage extends FormPageBase{
     		"name" => "ConfirmMail[replaceTrackingNumber]",
     		"value" => (isset($confirmMail["replaceTrackingNumber"])) ? $confirmMail["replaceTrackingNumber"] : ""
     	));
+    	$this->addInput("trackingnumber_label", array(
+    		"name" => "ConfirmMail[trackingnumberLabel]",
+    		"value" => (isset($confirmMail["trackingnumberLabel"])) ? $confirmMail["trackingnumberLabel"] : ""
+    	));
+    	$this->addInput("inquiry_date_label", array(
+	    	"name" => "ConfirmMail[inquiryDateLabel]",
+	    	"value" => (isset($confirmMail["inquiryDateLabel"])) ? $confirmMail["inquiryDateLabel"] : ""
+ 	    ));
     	$this->addTextArea("confirmmail_header", array(
     		"name" => "ConfirmMail[header]",
     		"value" => $confirmMail["header"]
@@ -484,12 +492,10 @@ class ConfigPage extends FormPageBase{
 
     	$configObject= $this->form->getConfigObject();
     	$confirmMail = $configObject->getConfirmMail();
-    	if(isset($post["title"]))$confirmMail["title"] = $post["title"];
-		if(isset($post["header"]))$confirmMail["header"] = $post["header"];
-		if(isset($post["isOutputContent"]))$confirmMail["isOutputContent"] = $post["isOutputContent"];
-		if(isset($post["footer"]))$confirmMail["footer"] = $post["footer"];
-		if(isset($post["replaceTrackingNumber"]))$confirmMail["replaceTrackingNumber"] = $post["replaceTrackingNumber"];
-
+    	foreach(array("title", "header", "isOutputContent", "footer", "replaceTrackingNumber", "trackingnumberLabel", "inquiryDateLabel") as $idx){
+    		if(isset($post[$idx])) $confirmMail[$idx] = $post[$idx];
+    	}
+    	
     	$configObject->setConfirmMail($confirmMail);
     	$this->form->setConfigObject($configObject);
 

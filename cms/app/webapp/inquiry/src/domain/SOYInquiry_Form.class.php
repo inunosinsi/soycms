@@ -117,12 +117,18 @@ class SOYInquiry_FormConfig{
 		"require_error" => "この項目は必須です。",
 	);
 
+	const TRACKING_NUMBER_LABEL = "問い合わせ番号";
+	const INQUIRY_DATE_LABEL = "問い合わせ日時";
+	
+
 	private $confirmMail = array(
 		"title" => "お問い合わせありがとうございます。",
 		"header" => "#NAME#様\r\n\r\n今回は○○にお問い合わせありがとうござます。\r\n近日中に返答いたします。\r\n",
 		"isOutputContent" => false,
 		"footer" => "\r\n\r\n株式会社○○\r\nTEL:XXX-XXX-XXX\r\n住所:東京都千代田区",
-		"replaceTrackingNumber" => "#TRACKNUM#"
+		"replaceTrackingNumber" => "#TRACKNUM#",
+		"trackingnumberLabel" => self::TRACKING_NUMBER_LABEL,
+		"inquiryDateLabel" => self::INQUIRY_DATE_LABEL
 	);
 
 	private $design = array(
@@ -167,7 +173,10 @@ class SOYInquiry_FormConfig{
 		$this->message = $message;
 	}
 	function getConfirmMail() {
-		return $this->confirmMail;
+		$cfg = $this->confirmMail;
+		if(!isset($cfg["trackingnumberLabel"])) $cfg["trackingnumberLabel"] = self::TRACKING_NUMBER_LABEL;
+		if(!isset($cfg["inquiryDateLabel"])) $cfg["inquiryDateLabel"] = self::INQUIRY_DATE_LABEL;
+		return $cfg;
 	}
 	function setConfirmMail($confirmMail) {
 		$this->confirmMail = $confirmMail;

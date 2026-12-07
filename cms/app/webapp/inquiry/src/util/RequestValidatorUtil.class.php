@@ -28,9 +28,9 @@ class RequestValidatorUtil {
 			"captcha_value",
 			"send",
 			"form",
-			"language"
+			"language"	//多言語サイト用
 		);
-
+		
 		foreach($_GET as $key => $v){
 			if($key == "block") continue;
 			if(is_numeric($key)) continue;
