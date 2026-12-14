@@ -18,6 +18,8 @@ class SitemapPlugin{
 	const PAGE_TYPE_BLOG_ENTRY = 4;
 	const PAGE_TYPE_APPLICATION = 5;
 	const PAGE_TYPE_OTHER = 6;
+	const IS_PUBLISHED = 1;
+	const NO_PUBLISHED = 0;
 
 	//挿入しないページ
 	//Array<ページID => 0 | 1> 挿入しないページが1
@@ -37,6 +39,9 @@ class SitemapPlugin{
 	// サイトID
 	private $siteId = "";
 
+	// 静的化の有無
+	private $isPublished = self::NO_PUBLISHED;
+
 	function getId(){
 		return self::PLUGIN_ID;
 	}
@@ -49,14 +54,29 @@ class SitemapPlugin{
 			"author"=>"齋藤毅",
 			"url"=>"http://saitodev.co",
 			"mail"=>"tsuyoshi@saitodev.co",
-			"version"=>"1.9.1"
+			"version"=>"1.9.2"
 		));
 		CMSPlugin::addPluginConfigPage(self::PLUGIN_ID,array(
 			$this,"config_page"
 		));
 
 		if(CMSPlugin::activeCheck(self::PLUGIN_ID)){
-			CMSPlugin::setEvent('onPageOutput', self::PLUGIN_ID, array($this, "onPageOutput"));
+			//管理画面側
+			if(!defined("_SITE_ROOT_")){
+				if($this->isPublished === self::IS_PUBLISHED){
+					CMSPlugin::setEvent('onPageUpdate', self::PLUGIN_ID, array($this, "onPageUpdate"));
+					CMSPlugin::setEvent('onPageRemove', self::PLUGIN_ID, array($this, "onPageUpdate"));
+
+					CMSPlugin::setEvent('onEntryUpdate', self::PLUGIN_ID, array($this, "onEntryUpdate"));
+					CMSPlugin::setEvent('onEntryCreate', self::PLUGIN_ID, array($this, "onEntryUpdate"));
+					CMSPlugin::setEvent('onEntryRemove', self::PLUGIN_ID, array($this, "onEntryUpdate"));
+					CMSPlugin::setEvent('onEntryCopy', self::PLUGIN_ID, array($this, "onEntryUpdate"));
+
+					CMSPlugin::setEvent('onClearCache', self::PLUGIN_ID, array($this, "onClearCache"));
+				}
+			}else{
+				CMSPlugin::setEvent('onPageOutput', self::PLUGIN_ID, array($this, "onPageOutput"));
+			}
 		}
 	}
 
@@ -320,9 +340,15 @@ class SitemapPlugin{
 			}
 		}
 
+		$output = implode("\n", $xml);
+		if($this->isPublished === self::IS_PUBLISHED){
+			file_put_contents(rtrim($_SERVER["DOCUMENT_ROOT"], "/").$_SERVER["REQUEST_URI"], $output);
+		}
+		
+
 		$obj->addLabel("sitemap", array(
 			"soy2prefix" => "cms",
-			"html" => implode("\n", $xml)
+			"html" => $output
 		));
 	}
 
@@ -430,6 +456,40 @@ class SitemapPlugin{
 		$cols[] = "</url>";
 
 		return implode("\n", $cols);
+	}
+	
+
+	function onPageUpdate($arg){
+		self::_removeStaticXMLFile();
+	}
+
+	function onEntryUpdate($arg){
+		self::_removeStaticXMLFile();
+	}
+
+	function onClearCache($obj){
+		self::_removeStaticXMLFile();
+	}
+
+	public static function _removeStaticXMLFile(){
+		if(!is_numeric(soycms_get_hash_table_dao("page")->getByUri("sitemap.xml")->getId())) return;
+		if(!function_exists("soycms_get_site_id_by_frontcontroller")) SOY2::import("site_include.func.public", ".php");
+		$xmlFilePath = $_SERVER["DOCUMENT_ROOT"]."/".soycms_get_site_id_by_frontcontroller()."/"."sitemap.xml";
+		if(file_exists($xmlFilePath)) unlink($xmlFilePath);
+
+		// ルート直下分
+		if(soycms_check_is_root_site_by_frontcontroller()){
+			$xmlFilePath = $_SERVER["DOCUMENT_ROOT"]."/sitemap.xml";
+			if(file_exists($xmlFilePath)) unlink($xmlFilePath);
+		}
+	}
+
+	function getIsPublished(){
+		if(is_numeric($this->isPublished)) return $this->isPublished;
+		return self::NO_PUBLISHED;
+	}
+	function setIsPublished(int $isPublished){
+		$this->isPublished = $isPublished;
 	}
 
 	private function _isTrailingSlash(){

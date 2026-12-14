@@ -9,6 +9,12 @@ class SitemapConfigFormPage extends WebPage{
 	}
 
 	function doPost(){
+		if(isset($_POST["is_published"])){
+			$this->pluginObj->setIsPublished(SitemapPlugin::IS_PUBLISHED);
+		}else{
+			$this->pluginObj->setIsPublished(SitemapPlugin::NO_PUBLISHED);
+		}
+	
 		if(isset($_POST["config_per_page"])){
 			$this->pluginObj->config_per_page = $_POST["config_per_page"];
 		}
@@ -58,6 +64,13 @@ class SitemapConfigFormPage extends WebPage{
 		if(isset($_GET["remove"]) && is_numeric($_GET["remove"]) && soy2_check_token()){
 			self::remove($_GET["remove"]);
 		}
+
+		$this->addCheckBox("is_published", array(
+			"name" => "is_published",
+			"value" => SitemapPlugin::IS_PUBLISHED,
+			"selected" => $this->pluginObj->getIsPublished() === SitemapPlugin::IS_PUBLISHED,
+			"label" => "sitemap.xmlファイルを生成する"
+		));
 
 		//挿入するページの指定
 		SOY2::import('site_include.CMSPage');

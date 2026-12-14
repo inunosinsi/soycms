@@ -62,6 +62,9 @@ class PageListComponent extends HTMLList{
 
 		if(!is_numeric($entity->getPageType())) return false;
 		if($entity->getPageType() == Page::PAGE_TYPE_ERROR || $entity->getPageType() == Page::PAGE_TYPE_APPLICATION) return false;
+
+		//sitemap.xmlを除く
+		if(is_string($entity->getUri()) && soy2_strpos($entity->getUri(), "sitemap.xml") >= 0) return false;
 	}
 
 
